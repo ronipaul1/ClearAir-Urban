@@ -1,0 +1,149 @@
+{
+  "executedAt": "2026-11-28T19:45:46.982Z",
+  "openMeteo": {
+    "testedLocations": 6,
+    "availableCount": 5,
+    "unavailableCount": 1,
+    "results": [
+      {
+        "query": "New Delhi, India",
+        "status": "available",
+        "resolvedLocation": "New Delhi, National Capital Territory of Delhi, India",
+        "observedAt": "2026-11-29T00:30",
+        "timezone": "Asia/Kolkata",
+        "usAqi": 258,
+        "europeanAqi": 126,
+        "pm25": 205.8,
+        "pm10": 207.2,
+        "units": {
+          "pm25": "μg/m³",
+          "pm10": "μg/m³",
+          "nitrogenDioxide": "μg/m³",
+          "ozone": "μg/m³"
+        },
+        "durationMs": 3088
+      },
+      {
+        "query": "Mumbai, India",
+        "status": "available",
+        "resolvedLocation": "Mumbai, Maharashtra, India",
+        "observedAt": "2026-11-29T00:30",
+        "timezone": "Asia/Kolkata",
+        "usAqi": 145,
+        "europeanAqi": 61,
+        "pm25": 51.8,
+        "pm10": 53.2,
+        "units": {
+          "pm25": "μg/m³",
+          "pm10": "μg/m³",
+          "nitrogenDioxide": "μg/m³",
+          "ozone": "μg/m³"
+        },
+        "durationMs": 551
+      },
+      {
+        "query": "Bengaluru, India",
+        "status": "available",
+        "resolvedLocation": "Bengaluru, Karnataka, India",
+        "observedAt": "2026-11-29T00:30",
+        "timezone": "Asia/Kolkata",
+        "usAqi": 63,
+        "europeanAqi": 42,
+        "pm25": 17.8,
+        "pm10": 18.3,
+        "units": {
+          "pm25": "μg/m³",
+          "pm10": "μg/m³",
+          "nitrogenDioxide": "μg/m³",
+          "ozone": "μg/m³"
+        },
+        "durationMs": 549
+      },
+      {
+        "query": "Lahore, Pakistan",
+        "status": "available",
+        "resolvedLocation": "Lahore, Punjab, Pakistan",
+        "observedAt": "2026-11-29T00:00",
+        "timezone": "Asia/Karachi",
+        "usAqi": 250,
+        "europeanAqi": 147,
+        "pm25": 258,
+        "pm10": 258.9,
+        "units": {
+          "pm25": "μg/m³",
+          "pm10": "μg/m³",
+          "nitrogenDioxide": "μg/m³",
+          "ozone": "μg/m³"
+        },
+        "durationMs": 549
+      },
+      {
+        "query": "Milan, Italy",
+        "status": "available",
+        "resolvedLocation": "Milan, Lombardy, Italy",
+        "observedAt": "2026-11-28T20:00",
+        "timezone": "Europe/Rome",
+        "usAqi": 96,
+        "europeanAqi": 59,
+        "pm25": 42.6,
+        "pm10": 50.8,
+        "units": {
+          "pm25": "μg/m³",
+          "pm10": "μg/m³",
+          "nitrogenDioxide": "μg/m³",
+          "ozone": "μg/m³"
+        },
+        "durationMs": 550
+      },
+      {
+        "query": "XyzNonExistentCity99999",
+        "status": "unavailable",
+        "reason": "No matching location was found in the live air-quality directory. Enter a manual AQI reading or try a nearby major city.",
+        "durationMs": 281
+      }
+    ]
+  },
+  "gemini": {
+    "credentialsAvailable": false,
+    "passedCount": 0,
+    "failedCount": 0,
+    "blockedCount": 5,
+    "results": [
+      {
+        "scenario": "Scenario A: Severe winter smog affecting a family",
+        "status": "BLOCKED",
+        "durationMs": 0,
+        "errorCode": "GEMINI_API_KEY_UNSET",
+        "message": "GEMINI_API_KEY is not configured in this shell environment. Configure GEMINI_API_KEY and rerun `npm run test:live`."
+      },
+      {
+        "scenario": "Scenario B: Daily commuter seeking lower-emission transportation",
+        "status": "BLOCKED",
+        "durationMs": 0,
+        "errorCode": "GEMINI_API_KEY_UNSET",
+        "message": "GEMINI_API_KEY is not configured in this shell environment. Configure GEMINI_API_KEY and rerun `npm run test:live`."
+      },
+      {
+        "scenario": "Scenario C: Household seeking affordable indoor air-quality improvements",
+        "status": "BLOCKED",
+        "durationMs": 0,
+        "errorCode": "GEMINI_API_KEY_UNSET",
+        "message": "GEMINI_API_KEY is not configured in this shell environment. Configure GEMINI_API_KEY and rerun `npm run test:live`."
+      },
+      {
+        "scenario": "Scenario D: User without available live AQI data",
+        "status": "BLOCKED",
+        "durationMs": 0,
+        "errorCode": "GEMINI_API_KEY_UNSET",
+        "message": "GEMINI_API_KEY is not configured in this shell environment. Configure GEMINI_API_KEY and rerun `npm run test:live`."
+      },
+      {
+        "scenario": "Scenario E: Community seeking practical pollution-awareness guidance",
+        "status": "BLOCKED",
+        "durationMs": 0,
+        "errorCode": "GEMINI_API_KEY_UNSET",
+        "message": "GEMINI_API_KEY is not configured in this shell environment. Configure GEMINI_API_KEY and rerun `npm run test:live`."
+      }
+    ]
+  }
+}
