@@ -368,36 +368,37 @@ export function createGeminiGuidanceService(deps: GeminiServiceDependencies = {}
   }
 
   async function callModelOnce(prompt: string): Promise<string> {
+    let text: string | undefined;
+
     if (deps.generateRawText) {
-      return await deps.generateRawText(prompt, SYSTEM_INSTRUCTION);
-    }
+      text = await deps.generateRawText(prompt, SYSTEM_INSTRUCTION);
+    } else {
+      const apiKey = deps.apiKey ?? process.env.GEMINI_API_KEY;
+      if (!apiKey || apiKey.trim().length === 0 || apiKey === 'MY_GEMINI_API_KEY') {
+        throw new GeminiServiceError(
+          'AI_NOT_CONFIGURED',
+          'AI guidance service is not configured on the server. Please verify the Gemini API key in Settings > Secrets.',
+          503,
+          false,
+        );
+      }
 
-    const apiKey = deps.apiKey ?? process.env.GEMINI_API_KEY;
-    if (!apiKey || apiKey.trim().length === 0 || apiKey === 'MY_GEMINI_API_KEY') {
-      throw new GeminiServiceError(
-        'AI_NOT_CONFIGURED',
-        'AI guidance service is not configured on the server. Please verify the Gemini API key in Settings > Secrets.',
-        503,
-        false,
-      );
-    }
-
-    const ai = getClient(apiKey);
-
-    const response = await ai.models.generateContent({
-      model: MODEL_NAME,
-      contents: prompt,
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        responseMimeType: 'application/json',
-        responseSchema: guidanceResponseSchema,
-        thinkingConfig: {
-          thinkingLevel: ThinkingLevel.LOW,
+      const ai = getClient(apiKey);
+      const response = await ai.models.generateContent({
+        model: MODEL_NAME,
+        contents: prompt,
+        config: {
+          systemInstruction: SYSTEM_INSTRUCTION,
+          responseMimeType: 'application/json',
+          responseSchema: guidanceResponseSchema,
+          thinkingConfig: {
+            thinkingLevel: ThinkingLevel.LOW,
+          },
         },
-      },
-    });
+      });
+      text = response.text;
+    }
 
-    const text = response.text;
     if (!text || text.trim().length === 0) {
       throw new GeminiServiceError(
         'AI_EMPTY_RESPONSE',

@@ -53,9 +53,9 @@ test('parseAndValidateGuidancePlan validates complete structured JSON cleanly', 
   assert.equal(result.valid, true);
   assert.ok(result.plan);
   assert.equal(result.plan.morning_actions.length, 1);
-  assert.equal(result.plan.morning_actions[0].id, 'morning-1');
-  assert.equal(result.plan.environmental_impact.length, 1);
-  assert.equal(result.plan.safety_notes.length, 1);
+  assert.equal(result.plan?.morning_actions[0]?.id, 'morning-1');
+  assert.equal(result.plan?.environmental_impact.length, 1);
+  assert.equal(result.plan?.safety_notes.length, 1);
 });
 
 test('parseAndValidateGuidancePlan safely rejects empty, malformed JSON, and missing fields', () => {
@@ -81,5 +81,5 @@ test('parseAndValidateGuidancePlan strips unsafe HTML from AI output fields', ()
   const result = parseAndValidateGuidancePlan(JSON.stringify(payload));
   assert.equal(result.valid, true);
   assert.equal(result.plan?.summary.includes('<script>'), false);
-  assert.equal(result.plan?.morning_actions[0].action.includes('<img'), false);
+  assert.equal(result.plan?.morning_actions[0]?.action.includes('<img'), false);
 });

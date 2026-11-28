@@ -27,6 +27,7 @@ export interface ServerAppDependencies {
   geminiService?: ReturnType<typeof createGeminiGuidanceService>;
   rateLimitMax?: number;
   rateLimitWindowMs?: number;
+  maxRateLimitBuckets?: number;
 }
 
 function sendApiError(
@@ -54,6 +55,7 @@ export function createApiApp(deps: ServerAppDependencies = {}) {
   const geminiService = deps.geminiService ?? createGeminiGuidanceService();
   const rateLimitMax = deps.rateLimitMax ?? 25;
   const rateLimitWindowMs = deps.rateLimitWindowMs ?? 5 * 60 * 1000;
+  const maxRateLimitBuckets = deps.maxRateLimitBuckets ?? 1000;
   const buckets = new Map<string, RateLimitBucket>();
 
   const isProduction = process.env.NODE_ENV === 'production';
@@ -67,6 +69,7 @@ export function createApiApp(deps: ServerAppDependencies = {}) {
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
+    "frame-ancestors 'self' https://*.google.com https://*.googleusercontent.com",
   ].join('; ');
 
   app.disable('x-powered-by');
@@ -92,8 +95,9 @@ export function createApiApp(deps: ServerAppDependencies = {}) {
       return;
     }
 
-    const hostHeader = (req.get('x-forwarded-host') || req.get('host') || '')
-      .split(',')[0]
+    const hostHeader = (
+      (req.get('x-forwarded-host') || req.get('host') || '').split(',')[0] ?? ''
+    )
       .trim()
       .toLowerCase();
 
@@ -126,10 +130,16 @@ export function createApiApp(deps: ServerAppDependencies = {}) {
     const now = Date.now();
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
 
-    if (buckets.size > 1000) {
+    if (buckets.size > maxRateLimitBuckets) {
       for (const [key, entry] of buckets.entries()) {
         if (entry.resetAt <= now) {
           buckets.delete(key);
+        }
+      }
+      if (buckets.size > maxRateLimitBuckets) {
+        const oldestKey = buckets.keys().next().value;
+        if (oldestKey !== undefined) {
+          buckets.delete(oldestKey);
         }
       }
     }
@@ -162,27 +172,35 @@ export function createApiApp(deps: ServerAppDependencies = {}) {
     res.status(200).json({ status: 'ok' });
   });
 
-  app.get('/api/air-quality', rateLimitMiddleware, async (req: Request, res: Response) => {
-    const rawCity = typeof req.query.city === 'string' ? req.query.city : '';
-    const check = validateCityQuery(rawCity);
+  app.get(
+    '/api/air-quality',
+    rateLimitMiddleware,
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const rawCity = typeof req.query.city === 'string' ? req.query.city : '';
+        const check = validateCityQuery(rawCity);
 
-    if (!check.valid) {
-      sendApiError(
-        res,
-        400,
-        'VALIDATION_ERROR',
-        check.error ?? 'Please enter a valid city name.',
-        false,
-        { city: check.error },
-      );
-      return;
-    }
+        if (!check.valid) {
+          sendApiError(
+            res,
+            400,
+            'VALIDATION_ERROR',
+            check.error ?? 'Please enter a valid city name.',
+            false,
+            { city: check.error },
+          );
+          return;
+        }
 
-    const result: AirQualityLookupResult = await airQualityService.lookupCityAirQuality(
-      check.value,
-    );
-    res.status(200).json(result);
-  });
+        const result: AirQualityLookupResult = await airQualityService.lookupCityAirQuality(
+          check.value,
+        );
+        res.status(200).json(result);
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
 
   app.post(
     '/api/recommendations',
@@ -296,6 +314,17 @@ export function createApiApp(deps: ServerAppDependencies = {}) {
     }
 
     next(err);
+  });
+
+  // Sanitized 404 handler for unknown /api/* endpoints
+  app.use('/api', (_req: Request, res: Response) => {
+    sendApiError(
+      res,
+      404,
+      'NOT_FOUND',
+      'API route not found.',
+      false,
+    );
   });
 
   // Final sanitized error handler for /api/* routes

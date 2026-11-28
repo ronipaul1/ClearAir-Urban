@@ -11,16 +11,24 @@ import type { TransportModeId } from '../../shared/impactCalculator.ts';
 interface ImpactCalculatorProps {
   outdoorAirSafe: boolean;
   compact?: boolean;
+  initialCurrentMode?: TransportModeId;
+  initialAlternativeMode?: TransportModeId;
+  initialDistance?: string;
+  initialTrips?: string;
 }
 
 export const ImpactCalculator = memo(function ImpactCalculator({
   outdoorAirSafe,
   compact = false,
+  initialCurrentMode = 'petrol_car',
+  initialAlternativeMode = 'metro_rail',
+  initialDistance = '12',
+  initialTrips = '10',
 }: ImpactCalculatorProps) {
-  const [currentMode, setCurrentMode] = useState<TransportModeId>('petrol_car');
-  const [alternativeMode, setAlternativeMode] = useState<TransportModeId>('metro_rail');
-  const [distanceText, setDistanceText] = useState<string>('12');
-  const [tripsText, setTripsText] = useState<string>('10');
+  const [currentMode, setCurrentMode] = useState<TransportModeId>(initialCurrentMode);
+  const [alternativeMode, setAlternativeMode] = useState<TransportModeId>(initialAlternativeMode);
+  const [distanceText, setDistanceText] = useState<string>(initialDistance);
+  const [tripsText, setTripsText] = useState<string>(initialTrips);
   const [currentOccupancy, setCurrentOccupancy] = useState<number>(1);
   const [alternativeOccupancy, setAlternativeOccupancy] = useState<number>(2);
 

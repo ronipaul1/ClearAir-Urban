@@ -37,6 +37,53 @@ const SECTION_ICONS: Record<DashboardSection, typeof LayoutDashboard> = {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+export function handleDrawerKeyDown(
+  event: KeyboardEvent,
+  drawerEl: HTMLElement | null,
+  onClose: () => void,
+): void {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    onClose();
+    return;
+  }
+
+  if (event.key !== 'Tab' || !drawerEl) return;
+  const focusables = Array.from(
+    drawerEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+  );
+  if (focusables.length === 0) return;
+
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (!first || !last) return;
+
+  if (
+    event.shiftKey &&
+    typeof document !== 'undefined' &&
+    document.activeElement === first
+  ) {
+    event.preventDefault();
+    last.focus();
+  } else if (
+    !event.shiftKey &&
+    typeof document !== 'undefined' &&
+    document.activeElement === last
+  ) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+export function handleSidebarSelect(
+  section: DashboardSection,
+  onSelectSection: (section: DashboardSection) => void,
+  onCloseMobile: () => void,
+): void {
+  onSelectSection(section);
+  onCloseMobile();
+}
+
 export const SidebarNav = memo(function SidebarNav({
   activeSection,
   onSelectSection,
@@ -52,37 +99,18 @@ export const SidebarNav = memo(function SidebarNav({
     if (!mobileOpen) return;
 
     previousFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     closeButtonRef.current?.focus();
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onCloseMobile();
-        return;
-      }
-
-      if (event.key !== 'Tab' || !drawerRef.current) return;
-      const focusables = Array.from(
-        drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      );
-      if (focusables.length === 0) return;
-
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
+    const onKey = (event: KeyboardEvent) => {
+      handleDrawerKeyDown(event, drawerRef.current, onCloseMobile);
     };
 
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', onKey);
       if (previousFocusRef.current && previousFocusRef.current.isConnected) {
         previousFocusRef.current.focus();
       }
@@ -90,8 +118,7 @@ export const SidebarNav = memo(function SidebarNav({
   }, [mobileOpen, onCloseMobile]);
 
   const handleSelect = (section: DashboardSection) => {
-    onSelectSection(section);
-    onCloseMobile();
+    handleSidebarSelect(section, onSelectSection, onCloseMobile);
   };
 
   const renderNavContent = (isMobileDialog: boolean) => (

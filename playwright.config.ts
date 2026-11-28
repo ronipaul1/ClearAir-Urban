@@ -51,7 +51,11 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `NODE_ENV=production PORT=${E2E_PORT} node server.ts`,
+    command: 'npx tsx server.ts',
+    env: {
+      NODE_ENV: 'production',
+      PORT: String(E2E_PORT),
+    },
     url: `http://127.0.0.1:${E2E_PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 20_000,

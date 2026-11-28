@@ -14,9 +14,52 @@ import { SidebarNav } from './components/SidebarNav.tsx';
 import { SustainabilitySection } from './components/SustainabilitySection.tsx';
 import { useAirQualityAssistant } from './hooks/useAirQualityAssistant.ts';
 
-function DashboardShell() {
+export function handleHeaderPrimaryActionHelper(
+  guidance: unknown,
+  activeSection: DashboardSection,
+  submitProfile: (forceRefresh?: boolean) => Promise<boolean>,
+  setActiveSection: (section: DashboardSection) => void,
+): void {
+  if (guidance && activeSection !== 'overview') {
+    void submitProfile(true);
+  } else {
+    setActiveSection('overview');
+    if (typeof document !== 'undefined') {
+      const cityInput = document.getElementById('city-input');
+      if (cityInput && typeof (cityInput as HTMLElement).focus === 'function') {
+        (cityInput as HTMLElement).focus();
+      }
+    }
+  }
+}
+
+export function handleGoToOverviewHelper(
+  handleSelectSection: (section: DashboardSection) => void,
+): void {
+  handleSelectSection('overview');
+}
+
+export function handleLookupAqiHelper(
+  lookupAirQuality: (overrideCity?: string) => Promise<void>,
+  overrideCity?: string,
+): void {
+  void lookupAirQuality(overrideCity);
+}
+
+export function handleSubmitHelper(
+  submitProfile: (forceRefresh?: boolean) => Promise<boolean>,
+  forceRefresh?: boolean,
+): void {
+  void submitProfile(Boolean(forceRefresh));
+}
+
+export function DashboardShell({
+  initialSection,
+}: {
+  initialSection?: DashboardSection;
+} = {}) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const assistant = useAirQualityAssistant();
+  const assistant = useAirQualityAssistant(initialSection);
   const compact = assistant.preferences.density === 'compact';
 
   const {
@@ -52,33 +95,23 @@ function DashboardShell() {
   );
 
   const handleHeaderPrimaryAction = useCallback(() => {
-    if (guidance && activeSection !== 'overview') {
-      void submitProfile(true);
-    } else {
-      setActiveSection('overview');
-      if (typeof document !== 'undefined') {
-        const cityInput = document.getElementById('city-input');
-        if (cityInput instanceof HTMLElement) {
-          cityInput.focus();
-        }
-      }
-    }
+    handleHeaderPrimaryActionHelper(guidance, activeSection, submitProfile, setActiveSection);
   }, [guidance, activeSection, submitProfile, setActiveSection]);
 
   const handleGoToOverview = useCallback(() => {
-    handleSelectSection('overview');
+    handleGoToOverviewHelper(handleSelectSection);
   }, [handleSelectSection]);
 
   const handleLookupAqi = useCallback(
     (overrideCity?: string) => {
-      void lookupAirQuality(overrideCity);
+      handleLookupAqiHelper(lookupAirQuality, overrideCity);
     },
     [lookupAirQuality],
   );
 
   const handleSubmit = useCallback(
     (forceRefresh?: boolean) => {
-      void submitProfile(Boolean(forceRefresh));
+      handleSubmitHelper(submitProfile, forceRefresh);
     },
     [submitProfile],
   );
@@ -229,10 +262,14 @@ function DashboardShell() {
   );
 }
 
-export default function App() {
+export default function App({
+  initialSection,
+}: {
+  initialSection?: DashboardSection;
+} = {}) {
   return (
     <ErrorBoundary>
-      <DashboardShell />
+      <DashboardShell initialSection={initialSection} />
     </ErrorBoundary>
   );
 }

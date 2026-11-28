@@ -5,7 +5,11 @@ import path from 'node:path';
 import { createApiApp } from './server/app.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
-const isProduction = process.env.NODE_ENV === 'production';
+const isDev = process.argv.includes('--dev') || process.env.NODE_ENV === 'development';
+const isProduction = !isDev;
+if (isProduction && !process.env.NODE_ENV) {
+  process.env.NODE_ENV = 'production';
+}
 
 async function startServer() {
   const app = createApiApp();

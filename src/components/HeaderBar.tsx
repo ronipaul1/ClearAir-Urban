@@ -21,7 +21,12 @@ export const HeaderBar = memo(function HeaderBar({
   onPrimaryAction,
 }: HeaderBarProps) {
   const current =
-    DASHBOARD_NAV_ITEMS.find((item) => item.id === activeSection) ?? DASHBOARD_NAV_ITEMS[0];
+    DASHBOARD_NAV_ITEMS.find((item) => item.id === activeSection) ?? DASHBOARD_NAV_ITEMS[0] ?? {
+      id: 'overview' as const,
+      label: 'Overview',
+      shortTitle: 'Overview',
+      description: 'Overview',
+    };
 
   return (
     <header className="sticky top-0 z-30 h-14 lg:h-16 bg-white/95 backdrop-blur-xs border-b border-[#DCE5E3] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">

@@ -21,15 +21,15 @@ import {
   requestGuidancePlan,
 } from '../services/api.ts';
 
-const PREFS_STORAGE_KEY = 'clearair_urban_ui_prefs_v1';
+export const PREFS_STORAGE_KEY = 'clearair_urban_ui_prefs_v1';
 
-const DEFAULT_PREFERENCES: UserPreferences = {
+export const DEFAULT_PREFERENCES: UserPreferences = {
   density: 'comfortable',
   reducedMotion: false,
   showRegionalScaleGuide: true,
 };
 
-const FIELD_ELEMENT_IDS: Readonly<Record<keyof ValidationFieldErrors, string>> = {
+export const FIELD_ELEMENT_IDS: Readonly<Record<keyof ValidationFieldErrors, string>> = {
   city: 'city-input',
   manualAqi: 'manual-aqi-input',
   commuteMethod: 'commute-select',
@@ -40,7 +40,7 @@ const FIELD_ELEMENT_IDS: Readonly<Record<keyof ValidationFieldErrors, string>> =
   sustainabilityGoals: 'city-input',
 };
 
-function focusFirstInvalidField(errors: ValidationFieldErrors): void {
+export function focusFirstInvalidField(errors: ValidationFieldErrors): void {
   if (typeof document === 'undefined') return;
   const order: (keyof ValidationFieldErrors)[] = [
     'city',
@@ -53,15 +53,15 @@ function focusFirstInvalidField(errors: ValidationFieldErrors): void {
   for (const field of order) {
     if (errors[field]) {
       const el = document.getElementById(FIELD_ELEMENT_IDS[field]);
-      if (el instanceof HTMLElement) {
-        el.focus();
+      if (el && typeof (el as { focus?: () => void }).focus === 'function') {
+        (el as { focus: () => void }).focus();
       }
       break;
     }
   }
 }
 
-function loadPreferences(): UserPreferences {
+export function loadPreferences(): UserPreferences {
   if (typeof window === 'undefined') return DEFAULT_PREFERENCES;
   try {
     const raw = window.localStorage.getItem(PREFS_STORAGE_KEY);
@@ -80,7 +80,7 @@ function loadPreferences(): UserPreferences {
   }
 }
 
-function savePreferences(next: UserPreferences): void {
+export function savePreferences(next: UserPreferences): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(next));
@@ -95,9 +95,50 @@ export interface AssistantErrorState {
   retryable: boolean;
 }
 
-export function useAirQualityAssistant() {
-  const [activeSection, setActiveSection] = useState<DashboardSection>('overview');
-  const [profile, setProfile] = useState<UserProfileInput>(DEFAULT_PROFILE);
+export function toggleIndoorResourceReducer(
+  prev: readonly IndoorResource[],
+  resource: IndoorResource,
+): IndoorResource[] {
+  const exists = prev.includes(resource);
+  if (exists) {
+    return prev.filter((item) => item !== resource);
+  }
+  if (resource === 'none_limited') {
+    return ['none_limited'];
+  }
+  return [...prev.filter((item) => item !== 'none_limited'), resource];
+}
+
+export function toggleSustainabilityGoalReducer(
+  prev: readonly SustainabilityGoal[],
+  goal: SustainabilityGoal,
+): SustainabilityGoal[] {
+  const exists = prev.includes(goal);
+  return exists ? prev.filter((item) => item !== goal) : [...prev, goal];
+}
+
+export function toggleActionCompleteReducer(
+  prev: Readonly<Record<string, boolean>>,
+  actionId: string,
+): Record<string, boolean> {
+  return { ...prev, [actionId]: !prev[actionId] };
+}
+
+export function updatePreferencesReducer(
+  prev: UserPreferences,
+  partial: Partial<UserPreferences>,
+): UserPreferences {
+  const next = { ...prev, ...partial };
+  savePreferences(next);
+  return next;
+}
+
+export function useAirQualityAssistant(
+  initialSection: DashboardSection = 'overview',
+  initialProfile: UserProfileInput = DEFAULT_PROFILE,
+) {
+  const [activeSection, setActiveSection] = useState<DashboardSection>(initialSection);
+  const [profile, setProfile] = useState<UserProfileInput>(initialProfile);
   const [manualAqiText, setManualAqiText] = useState<string>('');
   const [fieldErrors, setFieldErrors] = useState<ValidationFieldErrors>({});
 
@@ -157,28 +198,17 @@ export function useAirQualityAssistant() {
   }, []);
 
   const toggleIndoorResource = useCallback((resource: IndoorResource) => {
-    setProfile((prev) => {
-      const exists = prev.indoorResources.includes(resource);
-      let next: IndoorResource[];
-      if (exists) {
-        next = prev.indoorResources.filter((item) => item !== resource);
-      } else if (resource === 'none_limited') {
-        next = ['none_limited'];
-      } else {
-        next = [...prev.indoorResources.filter((item) => item !== 'none_limited'), resource];
-      }
-      return { ...prev, indoorResources: next };
-    });
+    setProfile((prev) => ({
+      ...prev,
+      indoorResources: toggleIndoorResourceReducer(prev.indoorResources, resource),
+    }));
   }, []);
 
   const toggleSustainabilityGoal = useCallback((goal: SustainabilityGoal) => {
-    setProfile((prev) => {
-      const exists = prev.sustainabilityGoals.includes(goal);
-      const next = exists
-        ? prev.sustainabilityGoals.filter((item) => item !== goal)
-        : [...prev.sustainabilityGoals, goal];
-      return { ...prev, sustainabilityGoals: next };
-    });
+    setProfile((prev) => ({
+      ...prev,
+      sustainabilityGoals: toggleSustainabilityGoalReducer(prev.sustainabilityGoals, goal),
+    }));
   }, []);
 
   const lookupAirQuality = useCallback(
@@ -348,18 +378,11 @@ export function useAirQualityAssistant() {
   }, []);
 
   const toggleActionComplete = useCallback((actionId: string) => {
-    setCompletedActions((prev) => ({
-      ...prev,
-      [actionId]: !prev[actionId],
-    }));
+    setCompletedActions((prev) => toggleActionCompleteReducer(prev, actionId));
   }, []);
 
   const updatePreferences = useCallback((partial: Partial<UserPreferences>) => {
-    setPreferences((prev) => {
-      const next = { ...prev, ...partial };
-      savePreferences(next);
-      return next;
-    });
+    setPreferences((prev) => updatePreferencesReducer(prev, partial));
   }, []);
 
   const resetPreferences = useCallback(() => {
